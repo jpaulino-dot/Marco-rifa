@@ -133,7 +133,7 @@
                 </nav>
 
                 <div class="hidden sm:flex items-center gap-4">
-                    <a href="#rifas" class="px-5 py-2.5 rounded-xl bg-gradient-gold text-black font-bold text-xs tracking-wider uppercase shadow-lg shadow-brand-orange/20 hover:scale-105 transition-all">
+                    <a href="#rifa-principal" class="px-5 py-2.5 rounded-xl bg-gradient-gold text-black font-bold text-xs tracking-wider uppercase shadow-lg shadow-brand-orange/20 hover:scale-105 transition-all">
                         Comprar Boletos
                     </a>
                 </div>
@@ -185,7 +185,7 @@
                     
                     <!-- Left: Vehicle Presentation & Progress Bar -->
                     <div class="lg:col-span-7 space-y-6">
-                        <!-- BARRA DE PROGRESO DE BOLETOS VENDIDOS -->
+                        <!-- BARRA DE PROGRESO DE BOLETOS VENDIDOS (SIN META NI CANTIDAD VENDIDA) -->
                         <div class="glass-panel p-4 rounded-2xl border border-brand-gold/25 space-y-2">
                             <div class="flex justify-between items-center text-xs">
                                 <span class="font-bold text-brand-gold uppercase tracking-wider flex items-center gap-1.5">
@@ -193,13 +193,8 @@
                                 </span>
                                 <span id="progressText" class="text-white font-mono font-bold">Cargando...</span>
                             </div>
-                            <!-- Contenedor de la barra -->
                             <div class="w-full bg-brand-dark rounded-full h-3.5 overflow-hidden border border-brand-border p-0.5">
                                 <div id="progressBar" class="bg-gradient-gold h-full rounded-full transition-all duration-1000" style="width: 0%"></div>
-                            </div>
-                            <div class="flex justify-between text-[10px] text-gray-400">
-                                <span>Meta: 99,999 Boletos</span>
-                                <span id="soldStatsText">0 de 99,999 vendidos</span>
                             </div>
                         </div>
 
@@ -233,14 +228,11 @@
                         <div class="border-b border-brand-border pb-4">
                             <span class="text-xs font-bold text-brand-orange uppercase tracking-wider block">Paso 1: Selecciona tu jugada</span>
                             <h4 class="font-heading font-extrabold text-xl text-white mt-1">¿Cuántos boletos quieres?</h4>
+                            <p class="text-[11px] text-gray-400 mt-1">Compra mínima: <span class="text-brand-gold font-semibold">5 boletos</span></p>
                         </div>
 
-                        <!-- Presets grid con precios de RD$ 25 -->
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <button onclick="setTicketQty(1)" class="preset-btn py-3 px-2 rounded-xl border border-brand-border bg-brand-dark/60 text-white font-bold text-sm hover:border-brand-gold transition-all text-center flex flex-col items-center">
-                                <span>1 Boleto</span>
-                                <span class="text-[10px] text-gray-400 font-normal">RD$ 25</span>
-                            </button>
+                        <!-- Presets grid sin el botón de 1 boleto -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                             <button onclick="setTicketQty(5)" class="preset-btn py-3 px-2 rounded-xl border border-brand-border bg-brand-dark/60 text-white font-bold text-sm hover:border-brand-gold transition-all text-center flex flex-col items-center">
                                 <span>5 Boletos</span>
                                 <span class="text-[10px] text-brand-gold font-semibold">Popular 🔥</span>
@@ -257,7 +249,7 @@
                                 <span>50 Boletos</span>
                                 <span class="text-[10px] text-gray-400 font-normal">Súper Combo</span>
                             </button>
-                            <button onclick="setTicketQty(100)" class="preset-btn py-3 px-2 rounded-xl border border-brand-border bg-brand-dark/60 text-white font-bold text-sm hover:border-brand-gold transition-all text-center flex flex-col items-center">
+                            <button onclick="setTicketQty(100)" class="preset-btn py-3 px-2 rounded-xl border border-brand-border bg-brand-dark/60 text-white font-bold text-sm hover:border-brand-gold transition-all text-center flex flex-col items-center col-span-2 sm:col-span-1">
                                 <span>100 Boletos</span>
                                 <span class="text-[10px] text-amber-300 font-semibold">VIP Patron</span>
                             </button>
@@ -265,12 +257,12 @@
 
                         <!-- Manual Qty Input -->
                         <div class="space-y-2">
-                            <label class="text-xs text-gray-300 font-semibold block">O ingresa la cantidad exacta:</label>
+                            <label class="text-xs text-gray-300 font-semibold block">O ingresa la cantidad exacta (mín. 5):</label>
                             <div class="flex items-center gap-2">
                                 <button onclick="adjustQty(-1)" class="w-12 h-12 rounded-xl bg-brand-dark border border-brand-border text-white text-xl font-bold hover:bg-brand-border transition-colors flex items-center justify-center">
                                     <i class="fa-solid fa-minus"></i>
                                 </button>
-                                <input type="number" id="customQtyInput" value="5" min="1" max="500" oninput="updateTicketQtyFromInput()"
+                                <input type="number" id="customQtyInput" value="5" min="5" max="500" oninput="updateTicketQtyFromInput()" onblur="enforceMinQty()"
                                        class="w-full h-12 bg-brand-dark border border-brand-border rounded-xl text-center text-white font-heading font-black text-xl focus:outline-none focus:border-brand-gold">
                                 <button onclick="adjustQty(1)" class="w-12 h-12 rounded-xl bg-brand-dark border border-brand-border text-white text-xl font-bold hover:bg-brand-border transition-colors flex items-center justify-center">
                                     <i class="fa-solid fa-plus"></i>
@@ -453,27 +445,44 @@
     <!-- JAVASCRIPT LOGIC -->
     <script>
         const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyu0E8oL7IJqjcV77zg_mMIZHTHtyJRLLEpHvu6sX9YxnkY_ComDOTBTCh8fDZz0HTlPQ/exec';
-        let ticketQty = 5;
-        const pricePerTicket = 25; // Actualizado a RD$ 25 pesos por boleto
+        const MIN_TICKETS = 5;
+        const MAX_TICKETS = 500;
+        let ticketQty = MIN_TICKETS;
+        const pricePerTicket = 25;
 
         function setTicketQty(qty) {
-            ticketQty = qty;
-            document.getElementById('customQtyInput').value = qty;
+            ticketQty = Math.max(MIN_TICKETS, Math.min(MAX_TICKETS, qty));
+            document.getElementById('customQtyInput').value = ticketQty;
             updatePriceDisplay();
         }
 
         function adjustQty(change) {
-            ticketQty = Math.max(1, Math.min(500, ticketQty + change));
+            ticketQty = Math.max(MIN_TICKETS, Math.min(MAX_TICKETS, ticketQty + change));
             document.getElementById('customQtyInput').value = ticketQty;
             updatePriceDisplay();
         }
 
         function updateTicketQtyFromInput() {
-            const val = parseInt(document.getElementById('customQtyInput').value);
-            if (!isNaN(val) && val >= 1) {
-                ticketQty = Math.min(500, val);
+            const val = parseInt(document.getElementById('customQtyInput').value, 10);
+            if (!isNaN(val) && val >= MIN_TICKETS) {
+                ticketQty = Math.min(MAX_TICKETS, val);
                 updatePriceDisplay();
             }
+        }
+
+        function enforceMinQty() {
+            const input = document.getElementById('customQtyInput');
+            const val = parseInt(input.value, 10);
+            if (isNaN(val) || val < MIN_TICKETS) {
+                ticketQty = MIN_TICKETS;
+                input.value = MIN_TICKETS;
+            } else if (val > MAX_TICKETS) {
+                ticketQty = MAX_TICKETS;
+                input.value = MAX_TICKETS;
+            } else {
+                ticketQty = val;
+            }
+            updatePriceDisplay();
         }
 
         function updatePriceDisplay() {
@@ -485,7 +494,7 @@
         }
 
         function openCheckoutModal() {
-            updatePriceDisplay();
+            enforceMinQty();
             document.getElementById('modalStep1').classList.remove('hidden');
             document.getElementById('modalStep2').classList.add('hidden');
             document.getElementById('checkoutModal').classList.remove('hidden');
@@ -495,7 +504,6 @@
             document.getElementById('checkoutModal').classList.add('hidden');
         }
 
-        // FUNCIÓN MEJORADA PARA CARGAR EL PROGRESO DE VENTAS (META 99,999)
         function loadRaffleProgress() {
             fetch(`${GOOGLE_SCRIPT_URL}?query=all`)
                 .then(res => res.json())
@@ -512,7 +520,7 @@
                         }
                     }
                     
-                    const totalGoal = 99999; // Meta de boletos a 5 dígitos
+                    const totalGoal = 99999;
                     let percentage = (totalSold / totalGoal) * 100;
                     if (percentage > 100) percentage = 100;
 
@@ -520,13 +528,11 @@
 
                     document.getElementById('progressBar').style.width = percentage + '%';
                     document.getElementById('progressText').innerText = displayPercentage + '% Vendido';
-                    document.getElementById('soldStatsText').innerText = `${totalSold.toLocaleString()} de ${totalGoal.toLocaleString()} vendidos`;
                 })
                 .catch(err => {
                     console.error("Error al cargar progreso:", err);
                     document.getElementById('progressText').innerText = '0.0% Vendido';
                     document.getElementById('progressBar').style.width = '0%';
-                    document.getElementById('soldStatsText').innerText = '0 de 99,999 vendidos';
                 });
         }
 
@@ -536,6 +542,7 @@
 
         function processPurchase(e) {
             e.preventDefault();
+            enforceMinQty();
             
             const clientName = document.getElementById('nombreCliente').value.trim();
             const clientPhone = document.getElementById('telefonoCliente').value.trim();
@@ -668,3 +675,4 @@
     </script>
 </body>
 </html>
+```[cite: 5]
